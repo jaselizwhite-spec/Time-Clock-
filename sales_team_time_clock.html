@@ -1,0 +1,579 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .app { min-height: 600px; padding: 1.5rem; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .logo { text-align: center; margin-bottom: 2rem; }
+  .logo h1 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .logo p { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; }
+
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.5rem; margin-bottom: 1rem; }
+
+  .employee-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .emp-btn { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 0.75rem; cursor: pointer; text-align: center; transition: border-color 0.15s; }
+  .emp-btn:hover { border-color: var(--color-border-primary); background: var(--color-background-secondary); }
+  .emp-btn.selected { border-color: #185FA5; border-width: 1.5px; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--color-background-info); display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 14px; color: var(--color-text-info); margin: 0 auto 8px; }
+  .emp-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .emp-status { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+  .emp-status.clocked-in { color: #0F6E56; }
+
+  .pin-display { display: flex; gap: 8px; justify-content: center; margin-bottom: 1.25rem; }
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--color-border-secondary); background: transparent; transition: background 0.1s; }
+  .pin-dot.filled { background: var(--color-text-primary); border-color: var(--color-text-primary); }
+  .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; }
+  .pin-key { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 14px; font-size: 18px; font-weight: 500; cursor: pointer; text-align: center; color: var(--color-text-primary); transition: background 0.1s; }
+  .pin-key:hover { background: var(--color-background-primary); border-color: var(--color-border-primary); }
+  .pin-key.danger { color: var(--color-text-danger); }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+  .stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+  .stat-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .stat-value { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+
+  .action-row { display: flex; gap: 10px; margin-bottom: 1rem; }
+  .btn-main { flex: 1; padding: 14px; border-radius: var(--border-radius-md); font-size: 15px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-primary); transition: background 0.15s; }
+  .btn-main:hover { background: var(--color-background-secondary); }
+  .btn-main.green { background: #E1F5EE; border-color: #1D9E75; color: #085041; }
+  .btn-main.green:hover { background: #9FE1CB; }
+  .btn-main.red { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+  .btn-main.red:hover { background: #F7C1C1; }
+  .btn-main.amber { background: #FAEEDA; border-color: #EF9F27; color: #412402; }
+  .btn-main.amber:hover { background: #FAC775; }
+
+  .log-entry { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .log-entry:last-child { border-bottom: none; }
+  .log-time { font-size: 12px; color: var(--color-text-secondary); min-width: 72px; }
+  .log-type { font-size: 12px; font-weight: 500; }
+  .log-note { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+  .tag-in { background: #E1F5EE; color: #085041; }
+  .tag-out { background: #FCEBEB; color: #501313; }
+  .tag-break { background: #FAEEDA; color: #412402; }
+
+  .admin-tabs { display: flex; gap: 2px; margin-bottom: 1rem; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 3px; }
+  .tab-btn { flex: 1; padding: 8px; font-size: 13px; border: none; background: transparent; border-radius: 6px; cursor: pointer; color: var(--color-text-secondary); font-weight: 500; }
+  .tab-btn.active { background: var(--color-background-primary); color: var(--color-text-primary); }
+
+  .emp-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .emp-row:last-child { border-bottom: none; }
+  .emp-row .avatar { width: 36px; height: 36px; font-size: 12px; flex-shrink: 0; }
+  .emp-info { flex: 1; }
+  .emp-info strong { font-size: 14px; font-weight: 500; color: var(--color-text-primary); display: block; }
+  .emp-info span { font-size: 12px; color: var(--color-text-secondary); }
+  .hours-badge { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+
+  input[type="text"], input[type="number"], textarea, select { width: 100%; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 14px; font-family: var(--font-sans); background: var(--color-background-primary); color: var(--color-text-primary); margin-bottom: 10px; }
+  textarea { resize: vertical; min-height: 70px; }
+  label { font-size: 13px; color: var(--color-text-secondary); display: block; margin-bottom: 4px; }
+
+  .error-msg { font-size: 13px; color: var(--color-text-danger); text-align: center; margin-top: 8px; min-height: 18px; }
+  .back-link { font-size: 13px; color: var(--color-text-secondary); cursor: pointer; margin-bottom: 1rem; display: inline-block; }
+  .back-link:hover { color: var(--color-text-primary); }
+  .section-title { font-size: 16px; font-weight: 500; margin-bottom: 1rem; color: var(--color-text-primary); }
+  .empty-state { text-align: center; padding: 2rem; color: var(--color-text-secondary); font-size: 14px; }
+  .week-total { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 14px; }
+  .week-total:last-child { border-bottom: none; }
+</style>
+
+<div class="app">
+
+  <!-- LOGIN SCREEN -->
+  <div class="screen active" id="screen-login">
+    <div class="logo">
+      <h1>Sales Team Clock</h1>
+      <p>Select your name to clock in</p>
+    </div>
+    <div class="employee-grid" id="emp-grid"></div>
+    <div style="text-align:center;">
+      <span style="font-size:12px;color:var(--color-text-secondary);cursor:pointer;" onclick="showAdmin()">Admin login</span>
+    </div>
+  </div>
+
+  <!-- PIN SCREEN -->
+  <div class="screen" id="screen-pin">
+    <span class="back-link" onclick="goBack()">← Back</span>
+    <div class="logo">
+      <h1 id="pin-greeting">Enter PIN</h1>
+      <p id="pin-sub">4-digit PIN required</p>
+    </div>
+    <div class="pin-display" id="pin-dots"></div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="pinPress('1')">1</button>
+      <button class="pin-key" onclick="pinPress('2')">2</button>
+      <button class="pin-key" onclick="pinPress('3')">3</button>
+      <button class="pin-key" onclick="pinPress('4')">4</button>
+      <button class="pin-key" onclick="pinPress('5')">5</button>
+      <button class="pin-key" onclick="pinPress('6')">6</button>
+      <button class="pin-key" onclick="pinPress('7')">7</button>
+      <button class="pin-key" onclick="pinPress('8')">8</button>
+      <button class="pin-key" onclick="pinPress('9')">9</button>
+      <button class="pin-key"></button>
+      <button class="pin-key" onclick="pinPress('0')">0</button>
+      <button class="pin-key danger" onclick="pinBackspace()">⌫</button>
+    </div>
+    <div class="error-msg" id="pin-error"></div>
+  </div>
+
+  <!-- EMPLOYEE DASHBOARD -->
+  <div class="screen" id="screen-dash">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+      <div>
+        <p style="font-size:18px;font-weight:500;color:var(--color-text-primary);" id="dash-name">Welcome</p>
+        <p style="font-size:12px;color:var(--color-text-secondary);" id="dash-date"></p>
+      </div>
+      <button class="btn-main" style="flex:0;padding:8px 14px;font-size:13px;" onclick="logout()">Sign out</button>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat"><div class="stat-label">Today</div><div class="stat-value" id="stat-today">0h 0m</div></div>
+      <div class="stat"><div class="stat-label">This week</div><div class="stat-value" id="stat-week">0h 0m</div></div>
+      <div class="stat"><div class="stat-label">Status</div><div class="stat-value" id="stat-status" style="font-size:13px;padding-top:4px;">—</div></div>
+    </div>
+
+    <div class="action-row" id="action-row"></div>
+
+    <div id="note-section" style="display:none;" class="card">
+      <label>Add a note to this entry</label>
+      <textarea id="note-input" placeholder="e.g. client visit, sales call, etc."></textarea>
+      <button class="btn-main" onclick="confirmAction()" id="confirm-btn">Confirm</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Today's log</div>
+      <div id="today-log"><div class="empty-state">No entries yet</div></div>
+    </div>
+  </div>
+
+  <!-- ADMIN PIN SCREEN -->
+  <div class="screen" id="screen-admin-pin">
+    <span class="back-link" onclick="goHome()">← Back</span>
+    <div class="logo"><h1>Admin Login</h1><p>Enter admin PIN</p></div>
+    <div class="pin-display" id="admin-pin-dots"></div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="adminPinPress('1')">1</button>
+      <button class="pin-key" onclick="adminPinPress('2')">2</button>
+      <button class="pin-key" onclick="adminPinPress('3')">3</button>
+      <button class="pin-key" onclick="adminPinPress('4')">4</button>
+      <button class="pin-key" onclick="adminPinPress('5')">5</button>
+      <button class="pin-key" onclick="adminPinPress('6')">6</button>
+      <button class="pin-key" onclick="adminPinPress('7')">7</button>
+      <button class="pin-key" onclick="adminPinPress('8')">8</button>
+      <button class="pin-key" onclick="adminPinPress('9')">9</button>
+      <button class="pin-key"></button>
+      <button class="pin-key" onclick="adminPinPress('0')">0</button>
+      <button class="pin-key danger" onclick="adminPinBack()">⌫</button>
+    </div>
+    <div class="error-msg" id="admin-pin-error"></div>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div class="screen" id="screen-admin">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+      <p style="font-size:18px;font-weight:500;color:var(--color-text-primary);">Admin Panel</p>
+      <button class="btn-main" style="flex:0;padding:8px 14px;font-size:13px;" onclick="goHome()">Exit</button>
+    </div>
+    <div class="admin-tabs">
+      <button class="tab-btn active" onclick="adminTab('team')">Team</button>
+      <button class="tab-btn" onclick="adminTab('hours')">Hours</button>
+      <button class="tab-btn" onclick="adminTab('add')">Add Employee</button>
+    </div>
+
+    <div id="admin-team">
+      <div class="card">
+        <div class="section-title">Team members</div>
+        <div id="team-list"></div>
+      </div>
+    </div>
+
+    <div id="admin-hours" style="display:none;">
+      <div class="card">
+        <div class="section-title">Weekly hours summary</div>
+        <div id="hours-summary"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">All time entries</div>
+        <div id="all-logs"></div>
+      </div>
+    </div>
+
+    <div id="admin-add" style="display:none;">
+      <div class="card">
+        <div class="section-title">Add new employee</div>
+        <label>Full name</label>
+        <input type="text" id="new-name" placeholder="e.g. Jamie Smith" />
+        <label>4-digit PIN</label>
+        <input type="number" id="new-pin" placeholder="e.g. 1234" maxlength="4" />
+        <button class="btn-main green" onclick="addEmployee()" style="margin-top:6px;">Add employee</button>
+        <div class="error-msg" id="add-error"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let state = {
+  employees: [],
+  logs: [],
+  adminPin: '0000',
+  currentUser: null,
+  pinBuffer: '',
+  adminPinBuffer: '',
+  pendingAction: null,
+};
+
+function save() {
+  try {
+    const d = { employees: state.employees, logs: state.logs, adminPin: state.adminPin };
+    window.storage && window.storage.set('timeclock-data', JSON.stringify(d));
+  } catch(e) {}
+}
+
+async function load() {
+  try {
+    if (window.storage) {
+      const r = await window.storage.get('timeclock-data');
+      if (r && r.value) {
+        const d = JSON.parse(r.value);
+        state.employees = d.employees || [];
+        state.logs = d.logs || [];
+        state.adminPin = d.adminPin || '0000';
+      }
+    }
+  } catch(e) {}
+  if (!state.employees.length) {
+    state.employees = [
+      { id: 1, name: 'Alex Rivera', pin: '1111' },
+      { id: 2, name: 'Jordan Lee', pin: '2222' },
+      { id: 3, name: 'Morgan Chase', pin: '3333' },
+    ];
+    save();
+  }
+  renderLogin();
+}
+
+function initials(name) {
+  return name.split(' ').map(p => p[0]).join('').slice(0,2).toUpperCase();
+}
+
+function avatarColors(id) {
+  const palettes = [
+    { bg: '#E6F1FB', color: '#185FA5' },
+    { bg: '#E1F5EE', color: '#0F6E56' },
+    { bg: '#FAEEDA', color: '#854F0B' },
+    { bg: '#EEEDFE', color: '#534AB7' },
+    { bg: '#FAECE7', color: '#993C1D' },
+    { bg: '#FBEAF0', color: '#993556' },
+  ];
+  return palettes[id % palettes.length];
+}
+
+function isClockedIn(empId) {
+  const today = todayStr();
+  const todayLogs = state.logs.filter(l => l.empId === empId && l.date === today);
+  if (!todayLogs.length) return false;
+  const last = todayLogs[todayLogs.length - 1];
+  return last.type === 'in' || last.type === 'break-start';
+}
+
+function isOnBreak(empId) {
+  const today = todayStr();
+  const todayLogs = state.logs.filter(l => l.empId === empId && l.date === today);
+  if (!todayLogs.length) return false;
+  return todayLogs[todayLogs.length - 1].type === 'break-start';
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function fmtTime(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function calcTodayHours(empId) {
+  const today = todayStr();
+  return calcHoursForRange(empId, today, today);
+}
+
+function calcWeekHours(empId) {
+  const now = new Date();
+  const day = now.getDay();
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - day);
+  const endOfWeek = new Date(startOfWeek);
+  endOfWeek.setDate(startOfWeek.getDate() + 6);
+  const start = startOfWeek.toISOString().slice(0,10);
+  const end = endOfWeek.toISOString().slice(0,10);
+  return calcHoursForRange(empId, start, end);
+}
+
+function calcHoursForRange(empId, startDate, endDate) {
+  const logs = state.logs.filter(l => l.empId === empId && l.date >= startDate && l.date <= endDate);
+  let total = 0, clockInTime = null, breakStart = null;
+  for (let l of logs) {
+    if (l.type === 'in') { clockInTime = l.ts; breakStart = null; }
+    else if (l.type === 'out' && clockInTime) { total += l.ts - clockInTime; clockInTime = null; }
+    else if (l.type === 'break-start' && clockInTime) { total += l.ts - clockInTime; breakStart = l.ts; clockInTime = null; }
+    else if (l.type === 'break-end') { clockInTime = l.ts; }
+  }
+  if (clockInTime) total += Date.now() - clockInTime;
+  return total;
+}
+
+function fmtMs(ms) {
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  return `${h}h ${m}m`;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderLogin() {
+  const grid = document.getElementById('emp-grid');
+  grid.innerHTML = state.employees.map(emp => {
+    const ci = isClockedIn(emp.id);
+    const ob = isOnBreak(emp.id);
+    const c = avatarColors(emp.id);
+    const status = ob ? 'On break' : ci ? 'Clocked in' : 'Clocked out';
+    const cls = (ci || ob) ? 'clocked-in' : '';
+    return `<div class="emp-btn" onclick="selectEmployee(${emp.id})">
+      <div class="avatar" style="background:${c.bg};color:${c.color};">${initials(emp.name)}</div>
+      <div class="emp-name">${emp.name}</div>
+      <div class="emp-status ${cls}">${status}</div>
+    </div>`;
+  }).join('');
+  showScreen('screen-login');
+}
+
+function selectEmployee(id) {
+  state.currentUser = state.employees.find(e => e.id === id);
+  state.pinBuffer = '';
+  document.getElementById('pin-greeting').textContent = `Hi, ${state.currentUser.name.split(' ')[0]}`;
+  document.getElementById('pin-sub').textContent = 'Enter your 4-digit PIN';
+  document.getElementById('pin-error').textContent = '';
+  renderPinDots('pin-dots', 0);
+  showScreen('screen-pin');
+}
+
+function renderPinDots(id, count) {
+  const el = document.getElementById(id);
+  el.innerHTML = [0,1,2,3].map(i => `<div class="pin-dot${i < count ? ' filled' : ''}"></div>`).join('');
+}
+
+function pinPress(d) {
+  if (state.pinBuffer.length >= 4) return;
+  state.pinBuffer += d;
+  renderPinDots('pin-dots', state.pinBuffer.length);
+  if (state.pinBuffer.length === 4) {
+    setTimeout(() => {
+      if (state.pinBuffer === state.currentUser.pin) {
+        state.pinBuffer = '';
+        showDashboard();
+      } else {
+        document.getElementById('pin-error').textContent = 'Incorrect PIN. Try again.';
+        state.pinBuffer = '';
+        renderPinDots('pin-dots', 0);
+      }
+    }, 120);
+  }
+}
+
+function pinBackspace() {
+  state.pinBuffer = state.pinBuffer.slice(0,-1);
+  renderPinDots('pin-dots', state.pinBuffer.length);
+  document.getElementById('pin-error').textContent = '';
+}
+
+function goBack() { renderLogin(); }
+function goHome() { renderLogin(); }
+function logout() { state.currentUser = null; renderLogin(); }
+
+function showDashboard() {
+  const emp = state.currentUser;
+  const ci = isClockedIn(emp.id);
+  const ob = isOnBreak(emp.id);
+  document.getElementById('dash-name').textContent = emp.name;
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+  document.getElementById('stat-today').textContent = fmtMs(calcTodayHours(emp.id));
+  document.getElementById('stat-week').textContent = fmtMs(calcWeekHours(emp.id));
+  const statusEl = document.getElementById('stat-status');
+  if (ob) { statusEl.innerHTML = '<span class="tag tag-break">On break</span>'; }
+  else if (ci) { statusEl.innerHTML = '<span class="tag tag-in">Clocked in</span>'; }
+  else { statusEl.innerHTML = '<span class="tag tag-out">Clocked out</span>'; }
+
+  const row = document.getElementById('action-row');
+  const noteSection = document.getElementById('note-section');
+  noteSection.style.display = 'none';
+  state.pendingAction = null;
+
+  if (ob) {
+    row.innerHTML = `<button class="btn-main amber" onclick="triggerAction('break-end')">End break</button>
+      <button class="btn-main red" onclick="triggerAction('out')">Clock out</button>`;
+  } else if (ci) {
+    row.innerHTML = `<button class="btn-main amber" onclick="triggerAction('break-start')">Start break</button>
+      <button class="btn-main red" onclick="triggerAction('out')">Clock out</button>`;
+  } else {
+    row.innerHTML = `<button class="btn-main green" onclick="triggerAction('in')">Clock in</button>`;
+  }
+
+  renderTodayLog();
+  showScreen('screen-dash');
+}
+
+function triggerAction(type) {
+  state.pendingAction = type;
+  if (type === 'in' || type === 'out') {
+    document.getElementById('note-section').style.display = 'block';
+    document.getElementById('note-input').value = '';
+    document.getElementById('confirm-btn').textContent = type === 'in' ? 'Clock in' : 'Clock out';
+  } else {
+    confirmAction();
+  }
+}
+
+function confirmAction() {
+  const type = state.pendingAction;
+  const note = document.getElementById('note-input').value.trim();
+  const entry = { id: Date.now(), empId: state.currentUser.id, type, ts: Date.now(), date: todayStr(), note };
+  state.logs.push(entry);
+  save();
+  showDashboard();
+}
+
+function renderTodayLog() {
+  const today = todayStr();
+  const logs = state.logs.filter(l => l.empId === state.currentUser.id && l.date === today).reverse();
+  const el = document.getElementById('today-log');
+  if (!logs.length) { el.innerHTML = '<div class="empty-state">No entries yet today</div>'; return; }
+  el.innerHTML = logs.map(l => {
+    const typeMap = { in: ['Clock in', 'tag-in'], out: ['Clock out', 'tag-out'], 'break-start': ['Break start', 'tag-break'], 'break-end': ['Break end', 'tag-in'] };
+    const [label, cls] = typeMap[l.type] || [l.type, ''];
+    return `<div class="log-entry">
+      <div class="log-time">${fmtTime(l.ts)}</div>
+      <div><span class="tag ${cls}">${label}</span>${l.note ? `<div class="log-note">${l.note}</div>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function showAdmin() {
+  state.adminPinBuffer = '';
+  document.getElementById('admin-pin-error').textContent = '';
+  renderPinDots('admin-pin-dots', 0);
+  showScreen('screen-admin-pin');
+}
+
+function adminPinPress(d) {
+  if (state.adminPinBuffer.length >= 4) return;
+  state.adminPinBuffer += d;
+  renderPinDots('admin-pin-dots', state.adminPinBuffer.length);
+  if (state.adminPinBuffer.length === 4) {
+    setTimeout(() => {
+      if (state.adminPinBuffer === state.adminPin) {
+        state.adminPinBuffer = '';
+        renderAdmin();
+        showScreen('screen-admin');
+      } else {
+        document.getElementById('admin-pin-error').textContent = 'Incorrect PIN.';
+        state.adminPinBuffer = '';
+        renderPinDots('admin-pin-dots', 0);
+      }
+    }, 120);
+  }
+}
+
+function adminPinBack() {
+  state.adminPinBuffer = state.adminPinBuffer.slice(0,-1);
+  renderPinDots('admin-pin-dots', state.adminPinBuffer.length);
+  document.getElementById('admin-pin-error').textContent = '';
+}
+
+function adminTab(tab) {
+  ['team','hours','add'].forEach(t => {
+    document.getElementById('admin-' + t).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['team','hours','add'][i] === tab);
+  });
+  if (tab === 'hours') renderHours();
+  if (tab === 'team') renderAdmin();
+}
+
+function renderAdmin() {
+  const list = document.getElementById('team-list');
+  if (!state.employees.length) { list.innerHTML = '<div class="empty-state">No employees yet</div>'; return; }
+  list.innerHTML = state.employees.map(emp => {
+    const c = avatarColors(emp.id);
+    const ci = isClockedIn(emp.id);
+    const ob = isOnBreak(emp.id);
+    const status = ob ? 'On break' : ci ? 'Clocked in' : 'Out';
+    return `<div class="emp-row">
+      <div class="avatar" style="background:${c.bg};color:${c.color};">${initials(emp.name)}</div>
+      <div class="emp-info"><strong>${emp.name}</strong><span>PIN: ${emp.pin} · ${status}</span></div>
+      <button class="btn-main red" style="flex:0;padding:6px 12px;font-size:12px;" onclick="removeEmployee(${emp.id})">Remove</button>
+    </div>`;
+  }).join('');
+}
+
+function renderHours() {
+  const summary = document.getElementById('hours-summary');
+  summary.innerHTML = state.employees.map(emp => {
+    const wh = fmtMs(calcWeekHours(emp.id));
+    const th = fmtMs(calcTodayHours(emp.id));
+    return `<div class="week-total">
+      <span style="font-size:14px;font-weight:500;color:var(--color-text-primary);">${emp.name}</span>
+      <span style="font-size:12px;color:var(--color-text-secondary);">Today: ${th} &nbsp; Week: <strong>${wh}</strong></span>
+    </div>`;
+  }).join('') || '<div class="empty-state">No employees</div>';
+
+  const allLogs = document.getElementById('all-logs');
+  const logs = [...state.logs].sort((a,b) => b.ts - a.ts).slice(0,50);
+  if (!logs.length) { allLogs.innerHTML = '<div class="empty-state">No entries yet</div>'; return; }
+  const typeMap = { in: ['Clock in', 'tag-in'], out: ['Clock out', 'tag-out'], 'break-start': ['Break', 'tag-break'], 'break-end': ['Break end', 'tag-in'] };
+  allLogs.innerHTML = logs.map(l => {
+    const emp = state.employees.find(e => e.id === l.empId);
+    const [label, cls] = typeMap[l.type] || [l.type, ''];
+    return `<div class="log-entry">
+      <div class="log-time" style="min-width:90px;">${l.date}<br>${fmtTime(l.ts)}</div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:500;color:var(--color-text-primary);">${emp ? emp.name : 'Unknown'}</div>
+      <span class="tag ${cls}" style="margin-top:3px;display:inline-block;">${label}</span>
+      ${l.note ? `<div class="log-note">${l.note}</div>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function addEmployee() {
+  const name = document.getElementById('new-name').value.trim();
+  const pin = document.getElementById('new-pin').value.trim();
+  const err = document.getElementById('add-error');
+  if (!name) { err.textContent = 'Please enter a name.'; return; }
+  if (!/^\d{4}$/.test(pin)) { err.textContent = 'PIN must be exactly 4 digits.'; return; }
+  if (state.employees.find(e => e.pin === pin)) { err.textContent = 'That PIN is already in use.'; return; }
+  const id = Date.now();
+  state.employees.push({ id, name, pin });
+  save();
+  document.getElementById('new-name').value = '';
+  document.getElementById('new-pin').value = '';
+  err.textContent = '';
+  err.style.color = '#0F6E56';
+  err.textContent = `${name} added successfully.`;
+  setTimeout(() => { err.textContent = ''; err.style.color = ''; }, 2000);
+  renderAdmin();
+}
+
+function removeEmployee(id) {
+  if (!confirm('Remove this employee? Their time logs will be kept.')) return;
+  state.employees = state.employees.filter(e => e.id !== id);
+  save();
+  renderAdmin();
+}
+
+load();
+</script>
